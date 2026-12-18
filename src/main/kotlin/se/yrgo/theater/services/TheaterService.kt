@@ -10,29 +10,36 @@ class TheaterService {
 
     constructor() {
 
-        fun getPrice(row: Char, num: Int) : BigDecimal {
+        fun getPrice(row: Char, num: Int): BigDecimal {
             return when {
-                row >='N' -> BigDecimal(14.50)
-                num <=3 || num >= 34 -> BigDecimal(16.50)
+                row >= 'N' -> BigDecimal(14.50)
+                num <= 3 || num >= 34 -> BigDecimal(16.50)
                 row == 'A' -> BigDecimal(21)
                 else -> BigDecimal(18)
             }
 
         }
 
-        fun getDescription(row: Char, num: Int) : String {
+        fun getDescription(row: Char, num: Int): String {
             return when {
                 row == 'O' -> "Back Row"
                 row == 'N' -> "Cheaper Seat"
-                num <=3 || num >= 34 -> "Restricted View"
-                row <='B' -> "Best View"
+                num <= 3 || num >= 34 -> "Restricted View"
+                row <= 'B' -> "Best View"
                 else -> "Standard Seat"
             }
         }
 
         for (row in 'A'..'O') {
             for (num in 1..36) {
-                hiddenSeats.add(Seat(row, num, getPrice(row,num), getDescription(row,num) ))
+                hiddenSeats.add(
+                    Seat(
+                        seatRow = row,
+                        num = num,
+                        price = getPrice(row, num),
+                        description = getDescription(row, num)
+                    )
+                )
             }
         }
     }
@@ -41,6 +48,6 @@ class TheaterService {
         get() = hiddenSeats.toList()
 
     fun find(seatNum: Int, row: Char): Seat? {
-        return seats.firstOrNull { it.row == row && it.num == seatNum }
+        return seats.firstOrNull { it.seatRow == row && it.num == seatNum }
     }
 }
