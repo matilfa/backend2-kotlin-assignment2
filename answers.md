@@ -233,3 +233,19 @@ entities som argument och sparar alla dessa i databasen.
 - Hibernate mappar objekten till motsvarande SQL INSERT query, vilket skickas till databasen via JDBC
 - När sedan homePage(model) anropas, fungerar det som ett vanligt metodanrop, dvs metoden homePage() körs
   (vilken i sin tur lägger till ett attribut till modellen och visar vyn "seatBooking").
+
+## 4. Hämta platser från databasen
+- Skriv ett exempel på en metod i SeatRepository som hämtar alla platser i en viss rad, till exempel rad A.
+- Förklara också hur Spring Data JPA vet vilken fråga som ska köras utifrån metodens namn.
+
+__Svar__: 
+- Exempel på metod som hämtar alla platser i en viss rad:
+
+`fun findAllBySeatRow(seatRow: Char): MutableList<Seat>`
+- Spring Data JPA kan tolka utifrån metodnamnet vilken typ av SQL query den ska skapa. 
+Utifrån den ovannämnda exempelmetoden ser Spring Data JPA att den ska jämföra på databaskolumnen 
+`seat_row` mot det angivna argumentet, för att hitta alla matchningar och returnera resultatet som en MutableList.
+Om man inte formulerar ett metodnamn i repositoryt i den standarden som JPA förväntar sig,
+eller om man gör mer komplexa operationer med joins t.ex. behöver man hjälpa JPA genom att använda 
+`@Query` ihop med lämplig JPQL. 
+
