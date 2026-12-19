@@ -11,5 +11,5 @@ The instructions below assume you have installed Maven and Java 21 or higher.
 
 ## How to test the application
 - To initialize data for the database, please start by visiting http://localhost:8080/bootstrap
-- You will be redirected to the start page at http://localhost:8080. 
+- Whenever you wish to test the application, go to the start page at http://localhost:8080. 
 - Use the user interface to check if a theater seat is available or not. 
