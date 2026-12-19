@@ -68,7 +68,7 @@ som nu kommer kunna visa ett värde i p-elementet ``<p th:text="*{result}"></p>`
 ## 2. Kotlin jämfört med Java
 
 ### a. Vilka fördelar kan Kotlin erbjuda jämfört med Java när man utvecklar en Spring Boot-applikation? Beskriv minst tre fördelar och ge exempel på hur de kan användas i projektet.
-
+__Svar__:
 1. Mindre boilerplate-kod. Generellt sett är Kotlin "renare" än Java, utan alla getters och setters,
    standardkonstruktorer osv.
    Det ger mer lättläst och lättöverskådlig kod. När det gäller specifika fördelar just för utveckling av Spring
@@ -113,7 +113,7 @@ som nu kommer kunna visa ett värde i p-elementet ``<p th:text="*{result}"></p>`
 
 ### a. Vilket problem kan uppstå med den ursprungliga implementationen om den efterfrågade platsen inte finns?
 
-Om find() skulle returnerat Seat och innehållit t.ex. ``return seats.first //etc...``
+__Svar__: Om find() skulle returnerat Seat och innehållit t.ex. ``return seats.first //etc...``
 betyder det att metoden skulle ha kastat ett ``NoSuchElementException`` om sökparametrarna var inkorrekta
 eller och man söker efter en sittplats som inte finns i vårt system. Då blir man tvungen att ha en try-catch
 för detta specifika fall i controllern (vilket blir lite bökigare än om man bara hanterar det sannolika fallet "inga
@@ -123,8 +123,7 @@ som trots allt inte bör anses vara ett fel/undantag, utan snarare fullt möjlig
 ### b: Skriv om funktionen så att den kan hantera situationen där platsen inte finns.
 
 ### c. Funktionen ska nu kunna returnera null. Vilka andra delar av koden påverkas av att funktionens returtyp ändras?
-
-MainController.checkAvailability(...) blir tvungen att hantera att returvärdet kan vara null.
+__Svar__: MainController.checkAvailability(...) blir tvungen att hantera att returvärdet kan vara null.
 Med den nuvarande bristen på riktig implementation av bookingService.isSeatFree(...) så spelar det visserligen ingen
 roll
 om man skickar in ett nullvärde som argument, men om funktionen hade riktig implementation så
@@ -133,7 +132,7 @@ Med returtypen Seat? så kan controllern dessutom nu på ett smidigt sätt spara
 
 ### d. . Visa hur den berörda koden i MainController behöver uppdateras så att applikationen kan hantera både situationen där platsen finns och situationen där den inte finns. Redovisa den förbättrade funktionen och den berörda controller-koden i answers.md.
 
-I MainController.checkAvailability(...):
+__Svar__: I MainController.checkAvailability(...):
 
 ~~~
 @PostMapping("/checkAvailability")
@@ -155,3 +154,21 @@ fun find(seatNum: Int, row: Char): Seat? {
         return seats.firstOrNull { it.seatRow == row && it.num == seatNum }
     }
 ~~~
+
+
+# Del 2: Kotlin JPA övningar
+## 1. Seat och SeatRepository
+### a. Förklara rollen av Seat-entiteten och SeatRepository i applikationen. Hur interagerar de med Hibernate?
+__Svar__: Seat-entiteten är en klass som representerar en sittplats i teatern, 
+och mappas av Hibernate till motsvarande tabell ("seats") i databasen. 
+SeatRepository är ett interface som implementerar JpaRepository-interfacet, 
+och är det lagret i vår applikation som är närmast databasen. Där deklareras metoder för att utföra 
+databasoperationer, vars konkreta implementation automatiskt genereras av Spring Data JPA. 
+Hibernate är den konkreta JPA-implementationen som utför ORM-operationerna. Med hjälp av annotationer som 
+@Entity, @Table, @field:Id m.fl. kan vi tala om för Hibernate hur den ska mappa våra klasser till databastabeller, 
+så att den kan generera korrekt SQL. 
+### b. Beskriv hur de samverkar med Hibernate och databasen.
+__Svar__: Seat blir mappad av Hibernate, som guidas av annotationerna i klassen för att kunna generera SQL till queries
+som skickas till databasen via metoder som deklarerats i SeatRepository. Hibernate kan i många fall själv automatiskt 
+skapa korrekta databas-queries baserat på metodnamn (t.ex. "findBySeatRow"), 
+men kan också tolka JPQL eller HQL i annotationer till metoderna och omvandla till SQL som skickas till databasen.
