@@ -94,13 +94,15 @@ __Svar__:
    ~~~
    Det tvingar MainController-metoden checkAvailability(...) att hantera fallet då returvärdet är null,
    och minskar risken för att NullPointer kastas (vilket ohanterat skulle ge 500 Internal Server Error till klienten).
-3. Kotlin data classes. Det är visserligen inte använt ännu i projektet, men är väldigt fördelaktigt för
+3. Kotlin data classes. Det är visserligen inte använt ännu i projektet, men är gissningsvis fördelaktigt för
    just webbapplikationer, då ett perfekt användningsområde för detta vore DTO-klasser.
-   När man ska returnera ett DTO till klienten är det optimalp med ett immutable objekt som bara är till för att
-   hålla/transportera data. Kotlins data class är inte bara immutable, utan bakar in funktioner som toString(),
-   equals(), hashCode() och copy(), vilket ger praktisk funtionalitet ihop med fördelen att man slipper skriva
-   implementationer själv.
-    - Skulle exempelvis kunna användas till SeatDTO på följande sätt:
+   När man ska returnera ett DTO till klienten är det lämpligt med ett objekt som bara är till för att
+   hålla/transportera data bestående av fält som är okej att visa för användaren.
+   Kotlins data class är tänkt att just hålla och representera data. Objektet identifieras efter den datan det
+   innehåller, snarare än instansens identitet. Det visas exempelvis i dom inbakade funktionerna, som toString(),
+   equals(), hashCode() och copy().
+   Inte minst equals(), som jämför objektets data för att hitta equalities, istället för dess referens.
+    - En data class skulle exempelvis kunna användas till SeatDTO på följande sätt:
    ~~~
    data class SeatDTO(
     val seatRow: Char,
@@ -210,42 +212,74 @@ bean.result = seat?.let {
         } ?: "Invalid row or seat number."
 //...
 ~~~
+
 Här använder jag Safe call-operatorn på variabeln `seat`. Om variabeln skulle innehålla null
-kommer Kotlin inte göra metodanropet. Om den däremot har ett värde går den vidare och i det här 
+kommer Kotlin inte göra metodanropet. Om den däremot har ett värde går den vidare och i det här
 fallet körs let-blocket, där jag kan använda `seat` och med säkerhet veta att den har ett värde som inte är null.
 Andra sätt man kan hantera potentiella null-värden är med if-satser eller Non-null asserted-operatorn `!!`.
-Den sistnämnda är dock riskabel att använda, så man måste vara 100% säker på att värdet omöjligt kan vara null. 
+Den sistnämnda är dock riskabel att använda, så man måste vara 100% säker på att värdet omöjligt kan vara null.
 
 ## 3. Skapa initial data
+
 Vad gör funktionen createInitialData() i MainController?
 Beskriv steg för steg:
+
 - Varifrån kommer informationen om platserna?
 - Vad gör seatRepository.saveAll()?
 - Hur sparas informationen i databasen?
 - Vad händer när funktionen anropar homePage(model)?
 
-__Svar__: 
+__Svar__:
+
 - Informationen om platserna hämtas från TheaterService, som initierar en lista med Seat-objekt
-i sin konstruktor. Listan är lagrad i variabeln hiddenSeats, och genom att anropa gettern theaterService.seats
-som returnerar en immutable lista från hiddenSeats, får vi den genererade datan om sittplatserna.
-- Funktionen seatRepository.saveAll() kommer inbyggt i Spring Data JPA. Den tar en samling (Iterable) 
-entities som argument och sparar alla dessa i databasen. 
+  i sin konstruktor. Listan är lagrad i variabeln hiddenSeats, och genom att anropa gettern theaterService.seats
+  som returnerar en immutable lista från hiddenSeats, får vi den genererade datan om sittplatserna.
+- Funktionen seatRepository.saveAll() kommer inbyggt i Spring Data JPA. Den tar en samling (Iterable)
+  entities som argument och sparar alla dessa i databasen.
 - Hibernate mappar objekten till motsvarande SQL INSERT query, vilket skickas till databasen via JDBC
 - När sedan homePage(model) anropas, fungerar det som ett vanligt metodanrop, dvs metoden homePage() körs
   (vilken i sin tur lägger till ett attribut till modellen och visar vyn "seatBooking").
 
 ## 4. Hämta platser från databasen
+
 - Skriv ett exempel på en metod i SeatRepository som hämtar alla platser i en viss rad, till exempel rad A.
 - Förklara också hur Spring Data JPA vet vilken fråga som ska köras utifrån metodens namn.
 
-__Svar__: 
+__Svar__:
+
 - Exempel på metod som hämtar alla platser i en viss rad:
 
 `fun findAllBySeatRow(seatRow: Char): MutableList<Seat>`
-- Spring Data JPA kan tolka utifrån metodnamnet vilken typ av SQL query den ska skapa. 
-Utifrån den ovannämnda exempelmetoden ser Spring Data JPA att den ska jämföra på databaskolumnen 
-`seat_row` mot det angivna argumentet, för att hitta alla matchningar och returnera resultatet som en MutableList.
-Om man inte formulerar ett metodnamn i repositoryt i den standarden som JPA förväntar sig,
-eller om man gör mer komplexa operationer med joins t.ex. behöver man hjälpa JPA genom att använda 
-`@Query` ihop med lämplig JPQL. 
 
+- Spring Data JPA kan tolka utifrån metodnamnet vilken typ av SQL query den ska skapa.
+  Utifrån den ovannämnda exempelmetoden ser Spring Data JPA att den ska jämföra på databaskolumnen
+  `seat_row` mot det angivna argumentet, för att hitta alla matchningar och returnera resultatet som en MutableList.
+  Om man inte formulerar ett metodnamn i repositoryt i den standarden som JPA förväntar sig,
+  eller om man gör mer komplexa operationer med joins t.ex. behöver man hjälpa JPA genom att använda
+  `@Query` ihop med lämplig JPQL.
+
+## 5. Vanlig klass eller data class?
+
+I JPA-övningen använder vi en vanlig Kotlin-klass för Seat i stället för en data class.
+Förklara varför en vanlig klass ofta är ett bättre val för JPA-entiteter.
+Nämn minst två egenskaper hos Kotlin data class som kan skapa problem när klassen används som en JPA-entitet.
+
+__Svar__:
+
+1. Kotlins data classes får automatiskt genererade equals() och hashCode(), som fungerar annorlunda mot dom
+   motsvarande metoderna i en vanlig klass. En data class equals() jämför inte objektreferensen, utan datainnehållet.
+   Med andra ord kommer två olika dataobjekt, vars datainnehåll är identisk anses vara equal genom en data class
+   equals().
+   Likaså baseras hashCode() på egenskaperna definierade i dataklassen (i primärkonstruktorn).
+   Detta kan orsaka problem med JPA-entiteter. T.ex. kan ett objekt av en data class ha ett initialt
+   värde på datainnehållet, vilket ger en hashkod baserat på det tillståndet. Om det tillståndet ändras senare
+   (t.ex. att objektet får ett ID efter att ha sparats i databasen) kommer det då ha en annan hashkod,
+   vilket kan stöka till det för funktioner som beror på objektets hashCode(). Även objektjämförelse med en data class
+   equals() kan orsaka problem och strula till det i onödan.
+2. Den genererade metoden copy() i en data class skulle potentiellt kunna orsaka problem, om man tror
+   att en kopia skapad från copy() skulle ha någon koppling/referens till ursprungsobjektet.
+3. Eftersom dataklassens equals() jämför genom klassens properties, betyder det att om man försöker
+   jämföra på ett Hibernate proxyobjekt som laddas Lazy, så har proxyn kanske inte fått något värde på
+   alla properties ännu, och då måste Lazy loading triggas i onödan. Hela funktionaliteten med Hibernates proxyer
+   fungerar mest optimalt med vanliga klasser - en jämförelse på en data class proxy kan potentiellt få oväntade
+   resultat.  
