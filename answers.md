@@ -282,4 +282,24 @@ __Svar__:
    jämföra på ett Hibernate proxyobjekt som laddas Lazy, så har proxyn kanske inte fått något värde på
    alla properties ännu, och då måste Lazy loading triggas i onödan. Hela funktionaliteten med Hibernates proxyer
    fungerar mest optimalt med vanliga klasser - en jämförelse på en data class proxy kan potentiellt få oväntade
-   resultat.  
+   resultat.
+
+## 6. Databasgenererade ID:n
+
+I Seat-entiteten används @Id och @GeneratedValue.
+
+Förklara:
+
+1. Vad dessa annoteringar gör.
+2. När ID:t får sitt värde.
+3. Varför ID-fältet kan deklareras som Long? och få startvärdet null.
+
+__Svar__:
+
+1. Dom talar om för Hibernate vilken property som är entitetens ID/primary key (`@Id`),
+   och på vilket sätt detta ID ska få ett genererat värde (`@GeneratedValue`).
+2. ID:t får sitt värde i databasen. Beroende på vilken databas man använder hanteras det olika, men vanligast
+   är någon form av autoinkrementerat ID. Innan entiteten har sparats i databasen är således värdet på ID null.
+3. Som sagt, innan en entitet sparas i databasen behöver värdet på ID vara null när man använder `@GeneratedValue`,
+   som säger att värdet kommer sättas i databasen. För att tillåta null som värde behöver typen deklareras som nullable,
+   dvs som Long?.
