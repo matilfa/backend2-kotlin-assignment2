@@ -68,7 +68,9 @@ som nu kommer kunna visa ett värde i p-elementet ``<p th:text="*{result}"></p>`
 ## 2. Kotlin jämfört med Java
 
 ### a. Vilka fördelar kan Kotlin erbjuda jämfört med Java när man utvecklar en Spring Boot-applikation? Beskriv minst tre fördelar och ge exempel på hur de kan användas i projektet.
+
 __Svar__:
+
 1. Mindre boilerplate-kod. Generellt sett är Kotlin "renare" än Java, utan alla getters och setters,
    standardkonstruktorer osv.
    Det ger mer lättläst och lättöverskådlig kod. När det gäller specifika fördelar just för utveckling av Spring
@@ -123,6 +125,7 @@ som trots allt inte bör anses vara ett fel/undantag, utan snarare fullt möjlig
 ### b: Skriv om funktionen så att den kan hantera situationen där platsen inte finns.
 
 ### c. Funktionen ska nu kunna returnera null. Vilka andra delar av koden påverkas av att funktionens returtyp ändras?
+
 __Svar__: MainController.checkAvailability(...) blir tvungen att hantera att returvärdet kan vara null.
 Med den nuvarande bristen på riktig implementation av bookingService.isSeatFree(...) så spelar det visserligen ingen
 roll
@@ -155,20 +158,61 @@ fun find(seatNum: Int, row: Char): Seat? {
     }
 ~~~
 
-
 # Del 2: Kotlin JPA övningar
+
 ## 1. Seat och SeatRepository
+
 ### a. Förklara rollen av Seat-entiteten och SeatRepository i applikationen. Hur interagerar de med Hibernate?
-__Svar__: Seat-entiteten är en klass som representerar en sittplats i teatern, 
-och mappas av Hibernate till motsvarande tabell ("seats") i databasen. 
-SeatRepository är ett interface som implementerar JpaRepository-interfacet, 
-och är det lagret i vår applikation som är närmast databasen. Där deklareras metoder för att utföra 
-databasoperationer, vars konkreta implementation automatiskt genereras av Spring Data JPA. 
-Hibernate är den konkreta JPA-implementationen som utför ORM-operationerna. Med hjälp av annotationer som 
-@Entity, @Table, @field:Id m.fl. kan vi tala om för Hibernate hur den ska mappa våra klasser till databastabeller, 
-så att den kan generera korrekt SQL. 
+
+__Svar__: Seat-entiteten är en klass som representerar en sittplats i teatern,
+och mappas av Hibernate till motsvarande tabell ("seats") i databasen.
+SeatRepository är ett interface som implementerar JpaRepository-interfacet,
+och är det lagret i vår applikation som är närmast databasen. Där deklareras metoder för att utföra
+databasoperationer, vars konkreta implementation automatiskt genereras av Spring Data JPA.
+Hibernate är den konkreta JPA-implementationen som utför ORM-operationerna. Med hjälp av annotationer som
+@Entity, @Table, @field:Id m.fl. kan vi tala om för Hibernate hur den ska mappa våra klasser till databastabeller,
+så att den kan generera korrekt SQL.
+
 ### b. Beskriv hur de samverkar med Hibernate och databasen.
+
 __Svar__: Seat blir mappad av Hibernate, som guidas av annotationerna i klassen för att kunna generera SQL till queries
-som skickas till databasen via metoder som deklarerats i SeatRepository. Hibernate kan i många fall själv automatiskt 
-skapa korrekta databas-queries baserat på metodnamn (t.ex. "findBySeatRow"), 
+som skickas till databasen via metoder som deklarerats i SeatRepository. Hibernate kan i många fall själv automatiskt
+skapa korrekta databas-queries baserat på metodnamn (t.ex. "findBySeatRow"),
 men kan också tolka JPQL eller HQL i annotationer till metoderna och omvandla till SQL som skickas till databasen.
+
+## 2. Nullsäkerhet i Kotlin och JPA
+
+### Hur fungerar nullsäkerhet i Kotlin? Förklara särskilt:
+
+- Skillnaden mellan en nullable och en non-nullable variabel.
+- Varför ett databasgenererat ID kan behöva vara nullable i en JPA-entitet.
+- Hur man kan hantera ett värde som eventuellt är null.
+
+_Ge exempel från projektet._
+
+__Svar__: I Kotlin är variabler non-nullable som standard, och kan då inte innehålla null.
+Språket är designat så för att minska risken för NullPointerExceptions, så långt det går.
+För att en variabel ska kunna innehålla null (nullable) måste man explicit markera den med `?`
+alltså t.ex. `val seat: Seat?`, eller `var id: Long?`. Utan `?` får man kompilatorfel om vi
+försöker sätta null som värde, och med `?` så blir kompilatorn medveten om att en variabel kan innehålla null,
+och varnar/ger fel om man försöker anropa en metod på den variabeln, utan att hantera möjligheten för null.
+Det är därför man uttryckligen behöver markera vår entitets id-property med typen Long?,
+eftersom man oftast vill att databasen sätter ett autoinkrementerat ID-värde när vi ska spara
+ett nytt objekt i databasen. Då kan inte objektet ha ett ID-värde redan, utan det behöver vara null.
+
+Det finns olika sätt att hantera nullable variabler i Kotlin, men särskilt smidigt är Safe call-operatorn `?.`.
+Ett exempel från projektet:
+
+~~~
+//...
+bean.result = seat?.let {
+            if (bookingService.isSeatFree(it)) "Available" else "Unavailable"
+        } ?: "Invalid row or seat number."
+//...
+~~~
+Här använder jag Safe call-operatorn på variabeln `seat`. Om variabeln skulle innehålla null
+kommer Kotlin inte göra metodanropet. Om den däremot har ett värde går den vidare och i det här 
+fallet körs let-blocket, där jag kan använda `seat` och med säkerhet veta att den har ett värde som inte är null.
+Andra sätt man kan hantera potentiella null-värden är med if-satser eller Non-null asserted-operatorn `!!`.
+Den sistnämnda är dock riskabel att använda, så man måste vara 100% säker på att värdet omöjligt kan vara null. 
+
