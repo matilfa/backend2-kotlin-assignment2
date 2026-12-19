@@ -35,7 +35,7 @@ hantera bokningar av sittplatser i teatern. Dess metod isSeatFree(...) används 
 för att kontrollera om en sittplats är uppbokad eller ledig. För tillfället innehåller metoden ingen logik utan returnerar endast true.
 
 ### b. Förklara också vad som händer när användaren skickar formuläret för att kontrollera en plats.
-I Vyn "seatBooking" är formuläret kopplat till ett modellattribut av typen CheckAvailabilityBackingBean som representerar formuläret
+__Svar__: I Vyn "seatBooking" är formuläret kopplat till ett modellattribut av typen CheckAvailabilityBackingBean som representerar formuläret
 och kan bära sökningens data så att den kan processas backend. Formulärets submit-knapp är kopplat till /checkAvailability-endpointen i MainController,
 så när användaren skickar formuläret innehåller modellattributet "bean" (CheckAvailabilityBackingBean) dom valda värdena.
 Dessa värden används sedan i MainControllern för att först hämta ett Seat-objekt motsvarande den valda sittplatsen, från TheaterService.
@@ -45,3 +45,39 @@ Om Seat-objektet är null, dvs att användaren på något sätt sökt efter en s
 sparas istället strängen "Invalid row or seat number.". Eftersom bean-objektet redan är kopplat till modellen genom attributet,
 behöver man inte uttryckligen spara bean-objektet i modellen igen. Därefter returnerar MainController vyn "seatBooking", 
 som nu kommer kunna visa ett värde i p-elementet ``<p th:text="*{result}"></p>`` .
+
+## 2. Kotlin jämfört med Java
+### a. Vilka fördelar kan Kotlin erbjuda jämfört med Java när man utvecklar en Spring Boot-applikation?  Beskriv minst tre fördelar och ge exempel på hur de kan användas i projektet.
+1. Mindre boilerplate-kod. Generellt sett är Kotlin "renare" än Java, utan alla getters och setters, standardkonstruktorer osv. 
+Det ger mer lättläst och lättöverskådlig kod. När det gäller specifika fördelar just för utveckling av Spring Boot-applikationer, 
+så är det även här mycket boilerplate-kod som man slipper, som t.ex. Entities tomma konstruktorer 
+samt konstruktorer som behövs för autowiring till Dependency Injection. Exempel i vårt projekt: 
+   - Seat-klassen är kort och överskådlig, utan onödiga konstruktorer, getters och setters.
+   - MainController behöver ingen extra konstruktor för DI. När man lade till SeatRepository-membern behövde man bara lägga in den på ett ställe.
+2. Nullsäkerhet. Att man explicit behöver tillåta typer att kunna innehålla nullvärden, och Kotlins inbyggda skydd mot metodanrop på nullable variabler
+miskar risken för NullPointerExceptions. I Kotlin blir man tvungen att hantera om ett värde är null, medan Java tillåter att man glömmer, 
+missar, eller tänker "jag tar det senare" (och sedan glömmer det) och därmed oftare orsakar buggar och att NullPointers kastas därav. 
+    - I TheaterService.find(...) returnerar jag ett objekt av typen Seat?: 
+   ~~~
+   fun find(seatNum: Int, row: Char): Seat? {
+        return seats.firstOrNull { it.seatRow == row && it.num == seatNum }
+    }
+   ~~~
+   Det tvingar MainController-metoden checkAvailability(...) att hantera fallet då returvärdet är null,
+och minskar risken för att NullPointer kastas (vilket ohanterat skulle ge 500 Internal Server Error till klienten).
+3. Kotlin data classes. Det är visserligen inte använt ännu i projektet, men är väldigt fördelaktigt för 
+just webbapplikationer, då ett perfekt användningsområde för detta vore DTO-klasser. 
+När man ska returnera ett DTO till klienten är det optimalp med ett immutable objekt som bara är till för att 
+hålla/transportera data. Kotlins data class är inte bara immutable, utan bakar in funktioner som toString(),
+equals(), hashCode() och copy(), vilket ger praktisk funtionalitet ihop med fördelen att man slipper skriva implementationer själv.
+    - Skulle exempelvis kunna användas till SeatDTO på följande sätt: 
+   ~~~
+   data class SeatDTO(
+    val seatRow: Char,
+    val num: Int,
+    val price: BigDecimal,
+    val description: String,
+    val available: Boolean
+    )
+    ~~~ 
+
