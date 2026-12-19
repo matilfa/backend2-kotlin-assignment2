@@ -216,3 +216,20 @@ fallet körs let-blocket, där jag kan använda `seat` och med säkerhet veta at
 Andra sätt man kan hantera potentiella null-värden är med if-satser eller Non-null asserted-operatorn `!!`.
 Den sistnämnda är dock riskabel att använda, så man måste vara 100% säker på att värdet omöjligt kan vara null. 
 
+## 3. Skapa initial data
+Vad gör funktionen createInitialData() i MainController?
+Beskriv steg för steg:
+- Varifrån kommer informationen om platserna?
+- Vad gör seatRepository.saveAll()?
+- Hur sparas informationen i databasen?
+- Vad händer när funktionen anropar homePage(model)?
+
+__Svar__: 
+- Informationen om platserna hämtas från TheaterService, som initierar en lista med Seat-objekt
+i sin konstruktor. Listan är lagrad i variabeln hiddenSeats, och genom att anropa gettern theaterService.seats
+som returnerar en immutable lista från hiddenSeats, får vi den genererade datan om sittplatserna.
+- Funktionen seatRepository.saveAll() kommer inbyggt i Spring Data JPA. Den tar en samling (Iterable) 
+entities som argument och sparar alla dessa i databasen. 
+- Hibernate mappar objekten till motsvarande SQL INSERT query, vilket skickas till databasen via JDBC
+- När sedan homePage(model) anropas, fungerar det som ett vanligt metodanrop, dvs metoden homePage() körs
+  (vilken i sin tur lägger till ett attribut till modellen och visar vyn "seatBooking").
